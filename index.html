@@ -85,7 +85,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0;cursor
 .sl .row{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
 .sl output{font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}
 .sub{font-size:13px;font-weight:700;color:var(--mut);margin:16px 0 8px}
-.txt{width:100%;height:48px;padding:0 14px;font:600 16px Montserrat,system-ui,sans-serif;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);margin-bottom:14px}
+.txt{width:100%;min-height:48px;padding:12px 14px;line-height:1.35;resize:vertical;display:block;font:600 16px Montserrat,system-ui,sans-serif;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);margin-bottom:14px}
 .go{width:100%;height:58px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:800 18px Montserrat,system-ui,sans-serif;cursor:pointer}
 .go.stop{background:var(--rec)}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px}
@@ -200,7 +200,8 @@ button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
 
     <section class="step" id="s4">
       <h2><span>4.</span> Titre</h2>
-      <input class="txt" id="title" type="text" maxlength="90" placeholder="Ex. : Quand il découvre le plan…" aria-label="Texte du titre (laisser vide pour aucun titre)">
+      <textarea class="txt" id="title" rows="2" maxlength="140" enterkeyhint="enter" placeholder="Ex. : Roi Salomon&#10;L'un des meilleurs films" aria-label="Texte du titre, Retour pour passer à la ligne (laisser vide pour aucun titre)"></textarea>
+      <p class="note" style="margin:-6px 0 12px">Touche Retour pour passer à la ligne.</p>
       <div class="seg" role="radiogroup" aria-label="Place du titre">
         <label><input type="radio" name="tpos" value="top"><span>En haut</span></label>
         <label><input type="radio" name="tpos" value="mid" checked><span>Au milieu</span></label>
@@ -526,11 +527,15 @@ function drawTitle(W, H, k, sy) {
   const t = (S.title || '').trim(); if (!t) return;
   const fs = S.tsize * k; ctx.font = `800 ${fs}px ${FONT}`;
   const maxW = W * 0.84, lines = []; let cur = '';
-  for (const word of t.split(/\s+/)) {
-    const tryL = cur ? cur + ' ' + word : word;
-    if (!cur || ctx.measureText(tryL).width <= maxW) cur = tryL; else { lines.push(cur); cur = word; }
+  for (const para of t.split(/\r?\n/)) { // chaque Retour = nouvelle ligne
+    const p = para.trim(); if (!p) continue;
+    cur = '';
+    for (const word of p.split(/\s+/)) {
+      const tryL = cur ? cur + ' ' + word : word;
+      if (!cur || ctx.measureText(tryL).width <= maxW) cur = tryL; else { lines.push(cur); cur = word; }
+    }
+    if (cur) lines.push(cur);
   }
-  if (cur) lines.push(cur);
   const lh = fs * 1.22, bh = lines.length * lh;
   const cy = S.tpos === 'top' ? 190 * k + bh / 2 : S.tpos === 'bot' ? H - 440 * k - bh / 2 : sy;
   ctx.save();
