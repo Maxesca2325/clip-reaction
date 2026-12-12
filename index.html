@@ -2,9 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Clip réaction</title>
 <meta name="claude:search" content="Un petit studio vidéo dans le navigateur pour faire des clips verticaux 9:16 en écran partagé, comme les clips de live Twitch repostés sur TikTok : la caméra frontale filme ta tête en haut pendant qu'un film joue en bas, et tout s'enregistre ensemble. On choisit le début et la durée du passage, le cadrage, un titre et le volume, puis on récupère une vidéo 1080x1920. Un second mode assemble deux vidéos déjà filmées. Interface sombre avec un grand aperçu vertical.">
+<meta name="theme-color" content="#07060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clip réaction">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -12,15 +20,23 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f1f8,#0d0b11);--ink:light-dark(#17131d,#f2eff7);--mut:light-dark(#5b5468,#a69fb4);--line:light-dark(#ddd6e8,#2a2433);--field:light-dark(#fff,#18141f);--acc:#9146ff;--acc-ink:light-dark(#6b22e0,#b48bff);--stage:#07060a;--rec:#e8251a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 [hidden]{display:none!important}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-header{background:var(--stage);color:#f2eff7;padding:22px 0 16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+header{background:var(--stage);color:#f2eff7;padding:calc(22px + env(safe-area-inset-top)) 0 16px}
+.install{margin:10px 0 0!important;font-size:14px!important;color:#b48bff!important;font-weight:600}
+#installBtn{margin-top:12px;height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 15px Montserrat,system-ui,sans-serif;cursor:pointer}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
 h1 i{font-style:normal;color:#b48bff}
 header p{margin:0;color:#c9c2d6;max-width:62ch;font-size:16px}
 .grid{display:grid;gap:8px 32px;grid-template-columns:minmax(0,1fr);padding-bottom:48px}
-.stage{background:var(--stage);margin:0 -16px;padding:4px 16px 14px;color:#f2eff7}
+.stage{background:var(--stage);margin:0 -16px;padding:4px 16px 14px;color:#f2eff7;scroll-margin-top:env(safe-area-inset-top)}
+.recbar{display:flex;align-items:center;gap:12px;max-width:520px;margin:12px auto 0;font-variant-numeric:tabular-nums;font-weight:700}
+.recbar .dot{width:14px;height:14px;border-radius:50%;background:var(--rec);flex:none;animation:blink 1s steps(2,start) infinite}
+.recbar span#recTime{flex:1}
+.recbar button{height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--rec);color:#fff;font:800 16px Montserrat,system-ui,sans-serif;cursor:pointer}
+@keyframes blink{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.recbar .dot{animation:none}}
 .screen{display:flex;justify-content:center}
 canvas{display:block;height:min(62vh,640px);aspect-ratio:9/16;max-width:100%;border-radius:14px;background:#000;touch-action:none;cursor:grab;box-shadow:0 0 0 1px #2a2433}
 .transport{display:flex;align-items:center;gap:12px;max-width:520px;margin:12px auto 0}
@@ -103,17 +119,20 @@ button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
 <header><div class="wrap">
   <h1>Clip <i>réaction</i></h1>
   <p>Lance un film, la caméra filme ta tête en même temps, et tout s'enregistre en vertical : toi en haut, le film en bas. Rien ne quitte ton téléphone.</p>
+  <p class="install" id="install" hidden></p>
+  <button type="button" id="installBtn" hidden>Installer l'app</button>
 </div></header>
 
 <main class="wrap grid">
   <div class="stage">
     <div class="screen"><div class="cvbox"><canvas id="cv" width="1080" height="1920" aria-label="Aperçu de la vidéo verticale"></canvas><div id="cd" class="cd" hidden aria-live="assertive"></div></div></div>
-    <div class="transport">
+    <div class="transport" id="transport">
       <button id="play" class="round" type="button" aria-label="Lire le film"><svg viewBox="0 0 24 24"><path id="playIco" d="M7 4.5v15l12.5-7.5z"/></svg></button>
       <input id="scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Position dans le passage">
       <span id="clock" class="clock">0:00 / 0:00</span>
     </div>
-    <p class="hint">Glisse le doigt sur une moitié de l'aperçu pour la recadrer.</p>
+    <div class="recbar" id="recbar" hidden><span class="dot"></span><span id="recTime">0:00 / 0:00</span><button type="button" id="recStop">Arrêter</button></div>
+    <p class="hint" id="hint">Glisse le doigt sur une moitié de l'aperçu pour la recadrer.</p>
   </div>
 
   <div class="panel">
@@ -715,6 +734,7 @@ function tick() {
       if (exporting) {
         $('barI').style.width = (100 * Math.min(1, pos / (L || 1))) + '%';
         $('status').textContent = `${live() ? '● Enregistrement' : 'Fabrication'}… ${fmtS(pos)} / ${fmtS(L)}`;
+        $('recTime').textContent = `${live() ? 'Enregistrement' : 'Fabrication'} ${fmtS(pos)} / ${fmtS(L)}`;
       }
       syncClock();
     }
@@ -766,6 +786,8 @@ function busy(on) {
   $('go').textContent = on ? 'Arrêter' : (live() ? 'Lancer l\'enregistrement' : 'Créer la vidéo');
   $('go').classList.toggle('stop', on);
   document.querySelectorAll('input[name=q]').forEach(r => { r.disabled = on; });
+  $('recbar').hidden = !on; $('transport').hidden = on; $('hint').hidden = on;
+  if (on) $('recTime').textContent = live() ? 'Prêt…' : 'Fabrication…';
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function startExport() {
@@ -790,10 +812,11 @@ async function startExport() {
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = done;
   busy(true);
+  document.querySelector('.stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   try { wake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wake = null; }
   if (live()) {
     const cd = $('cd');
-    for (count = 3; count > 0; count--) { cd.textContent = count; cd.hidden = false; $('status').textContent = `Ça commence dans ${count}…`; await wait(1000); if (!exporting) { count = 0; cd.hidden = true; return; } }
+    for (count = 3; count > 0; count--) { cd.textContent = count; cd.hidden = false; $('recTime').textContent = `Départ dans ${count}…`; $('status').textContent = `Ça commence dans ${count}…`; await wait(1000); if (!exporting) { count = 0; cd.hidden = true; return; } }
     cd.hidden = true;
   }
   const ok = await play();
@@ -824,6 +847,7 @@ function done() {
   $('saveMsg').textContent = '';
 }
 $('go').addEventListener('click', startExport);
+$('recStop').addEventListener('click', () => { if (exporting) startExport(); });
 
 /* ---------- saving ---------- */
 const inClaude = !!(window.claude && window.claude.use);
@@ -865,6 +889,16 @@ $('fmt').textContent = m0 === null ? 'Ce navigateur ne peut pas créer la vidéo
   : 'Ce navigateur sortira un fichier WebM, que TikTok n\'accepte pas toujours. Sur iPhone, Safari à jour donne un MP4.';
 if (m0 === null) $('fmt').classList.add('warn');
 setQuality(); fillAll(); applyMode();
+
+/* ---------- app sur l'écran d'accueil ---------- */
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (!inClaude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!inClaude && !standalone && isIOS) { $('install').textContent = 'Pour l\'avoir comme une app : touche Partager, puis « Sur l\'écran d\'accueil ».'; $('install').hidden = false; }
+let installEv = null;
+window.addEventListener('beforeinstallprompt', e => { if (inClaude) return; e.preventDefault(); installEv = e; $('installBtn').hidden = false; });
+window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
+$('installBtn').addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; $('installBtn').hidden = true; });
 if (document.fonts && document.fonts.load) document.fonts.load('800 64px Montserrat').then(() => { dirty = true; }).catch(() => {});
 requestAnimationFrame(tick);
 }

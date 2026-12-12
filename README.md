@@ -18,3 +18,10 @@ Réglages : cadrage de chaque moitié (remplir ou image entière, zoom, déplace
 Une seule page HTML, sans serveur : tout se fait dans le navigateur (canvas + MediaRecorder + Web Audio). Rien n'est envoyé en ligne. MP4 sur Safari et Chrome récents, WebM sinon.
 
 La caméra demande une adresse https (ou localhost).
+
+## Installer comme une app
+
+- iPhone (Safari) : Partager, puis « Sur l'écran d'accueil ».
+- Android (Chrome) : bouton « Installer l'app » sur la page, ou menu ⋮ puis « Installer l'application ».
+
+L'app s'ouvre en plein écran et reste utilisable sans réseau une fois ouverte une première fois (sw.js garde une copie).
