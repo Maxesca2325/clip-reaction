@@ -79,6 +79,15 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0;cursor
 #out video{display:block;width:100%;max-width:300px;aspect-ratio:9/16;background:#000;border-radius:12px;margin:0 auto 12px}
 .warn{color:var(--rec);font-weight:600}
 .cvbox{position:relative}
+.fx{display:grid;gap:2px;margin-bottom:12px}
+.fx .check{align-items:flex-start;padding:6px 0}
+.fx .check input{margin-top:2px;flex:none}
+.fx small{display:block;color:var(--mut);font-size:13px;font-weight:500}
+.fx b{font-weight:700}
+.meter{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);margin:6px 0 4px}
+.meter i{width:12px;height:12px;border-radius:50%;background:var(--line);flex:none}
+.meter.on i{background:var(--acc)}
+.seg.small{flex-wrap:wrap}.seg.small label{flex:1 1 28%}.seg.small span{font-size:14px;min-height:38px}
 .cd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font:800 min(30vw,180px)/1 Montserrat,system-ui,sans-serif;border-radius:14px;pointer-events:none}
 .hidv{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
@@ -186,15 +195,52 @@ button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
       <p class="note">Les positions évitent les boutons de TikTok, en haut de l'écran et en bas avec la légende.</p>
     </section>
 
+    <section class="step" id="s4b">
+      <h2><span>5.</span> Effets</h2>
+      <p class="note" style="margin:0 0 10px">Tous discrets, à activer seulement si tu veux.</p>
+      <div class="fx">
+        <label class="check"><input type="checkbox" data-fx="fmirror"><span><b>Miroir du film</b><small>Le film est retourné de gauche à droite.</small></span></label>
+        <label class="check"><input type="checkbox" data-fx="kb"><span><b>Zoom lent sur le film</b><small>Le film avance doucement vers toi pendant le clip.</small></span></label>
+        <label class="check"><input type="checkbox" data-fx="vig"><span><b>Bords sombres sur le film</b><small>Assombrit légèrement les coins, l'œil va au centre.</small></span></label>
+        <label class="check"><input type="checkbox" data-fx="live"><span><b>Badge LIVE sur ta caméra</b><small>Petit badge rouge comme sur les lives.</small></span></label>
+        <label class="check"><input type="checkbox" data-fx="prog"><span><b>Barre de progression</b><small>Une barre avance sur le trait du milieu jusqu'à la fin du clip.</small></span></label>
+        <label class="check"><input type="checkbox" data-fx="tpop"><span><b>Titre qui apparaît en rebond</b><small>Le titre arrive avec un petit effet au début.</small></span></label>
+        <label class="check"><input type="checkbox" data-fx="punch"><span><b>Zoom réaction</b><small>Pendant l'enregistrement, touche ta moitié de l'aperçu pour zoomer sur ton visage, touche encore pour revenir.</small></span></label>
+      </div>
+      <p class="sub">Couleur du film</p>
+      <div class="seg small" role="radiogroup" aria-label="Couleur du film">
+        <label><input type="radio" name="filt" value="none" checked><span>Normale</span></label>
+        <label><input type="radio" name="filt" value="warm"><span>Chaude</span></label>
+        <label><input type="radio" name="filt" value="cool"><span>Froide</span></label>
+        <label><input type="radio" name="filt" value="pop"><span>Contraste</span></label>
+        <label><input type="radio" name="filt" value="bw"><span>N&amp;B</span></label>
+      </div>
+      <p class="sub">Couleur du trait du milieu</p>
+      <div class="seg small" role="radiogroup" aria-label="Couleur du trait">
+        <label><input type="radio" name="lcol" value="#ffffff" checked><span>Blanc</span></label>
+        <label><input type="radio" name="lcol" value="#9146ff"><span>Violet</span></label>
+        <label><input type="radio" name="lcol" value="#e8251a"><span>Rouge</span></label>
+        <label><input type="radio" name="lcol" value="#000000"><span>Noir</span></label>
+      </div>
+    </section>
+
     <section class="step" id="s5">
-      <h2><span>5.</span> Son</h2>
+      <h2><span>6.</span> Son</h2>
       <label class="sl"><span class="row">Ta voix <output id="o_volMe">100 %</output></span><input type="range" id="volMe" min="0" max="200" step="1" value="100"></label>
       <label class="sl"><span class="row">Le film <output id="o_volFilm">100 %</output></span><input type="range" id="volFilm" min="0" max="150" step="1" value="100"></label>
+      <div class="fx">
+        <label class="check"><input type="checkbox" id="duck" checked><span><b>Baisser un peu le film quand tu parles</b><small>Pendant que tu parles, le film baisse légèrement mais reste bien entendu, puis il revient tout seul. Ta voix passe devant sans couper le film.</small></span></label>
+      </div>
+      <label class="sl" id="duckRow"><span class="row">Volume du film quand tu parles <output id="o_duckAmt">50 %</output></span><input type="range" id="duckAmt" min="30" max="90" step="5" value="50"></label>
+      <div class="fx">
+        <label class="check"><input type="checkbox" id="vproc" checked><span><b>Voix plus nette</b><small>Enlève le grondement grave et égalise ta voix pour qu'elle reste claire, même quand tu cries.</small></span></label>
+      </div>
+      <p class="meter" id="meter"><i></i><span id="meterTxt">Ta voix : rien pour l'instant</span></p>
       <p class="note" data-only="live">Mets des écouteurs : le son du film entre directement dans la vidéo, et le micro ne garde que ta voix, sans écho.</p>
     </section>
 
     <section class="step" id="s6">
-      <h2><span>6.</span> Enregistrer</h2>
+      <h2><span>7.</span> Enregistrer</h2>
       <div class="seg" role="radiogroup" aria-label="Qualité">
         <label><input type="radio" name="q" value="1080" checked><span>1080p (TikTok)</span></label>
         <label><input type="radio" name="q" value="720"><span>720p (plus léger)</span></label>
@@ -230,16 +276,17 @@ vCam.muted = true; vCam.autoplay = true;
 const loaded = { me: false, film: false };
 
 const DEF = { mode: 'live', split: 40, swap: false, line: 6, mirror: true, me: { fit: 'fill', zoom: 1, x: 0, y: 0 }, film: { fit: 'fill', zoom: 1, x: 0, y: 0 },
-  volMe: 100, volFilm: 100, title: '', tpos: 'mid', tsty: 'band', tsize: 64, q: 1080 };
+  volMe: 100, volFilm: 100, title: '', tpos: 'mid', tsty: 'band', tsize: 64, q: 1080, lcol: '#ffffff',
+  duck: true, duckAmt: 50, vproc: true, fx: { fmirror: false, kb: false, vig: false, live: false, prog: false, tpop: false, punch: false, filt: 'none' } };
 let S = JSON.parse(JSON.stringify(DEF));
 try {
-  const s = JSON.parse(localStorage.getItem('clipreaction.v3') || 'null');
-  if (s && typeof s === 'object') S = { ...S, ...s, me: { ...DEF.me, ...(s.me || {}) }, film: { ...DEF.film, ...(s.film || {}) } };
+  const s = JSON.parse(localStorage.getItem('clipreaction.v4') || 'null');
+  if (s && typeof s === 'object') S = { ...S, ...s, me: { ...DEF.me, ...(s.me || {}) }, film: { ...DEF.film, ...(s.film || {}) }, fx: { ...DEF.fx, ...(s.fx || {}) } };
 } catch (e) {}
-const store = () => { try { localStorage.setItem('clipreaction.v3', JSON.stringify(S)); } catch (e) {} };
+const store = () => { try { localStorage.setItem('clipreaction.v4', JSON.stringify(S)); } catch (e) {} };
 const T = { fStart: 0, len: 0, rOff: 0 };
 let who = 'me', pos = 0, playing = false, exporting = false, cancelled = false, count = 0;
-let camStream = null, facing = 'user';
+let camStream = null, facing = 'user', punch = 1, punchTo = 1, talking = false, lastVoice = 0;
 const geo = { me: null, film: null };
 const blur = {}; for (const k of ['me', 'film']) { const c = document.createElement('canvas'); blur[k] = { c, x: c.getContext('2d') }; }
 const live = () => S.mode === 'live';
@@ -260,20 +307,57 @@ function parseTime(str) {
 }
 
 /* ---------- audio ---------- */
-let AC = null, gMe = null, gFilm = null, gMic = null, micSrc = null, dest = null;
+let AC = null, gMe = null, gFilm = null, gMic = null, micSrc = null, dest = null, hp = null, comp = null, gVoice = null, mon = null, an = null, anBuf = null;
 function audio() {
   if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
   try {
     const C = window.AudioContext || window.webkitAudioContext;
     AC = new C();
     dest = AC.createMediaStreamDestination();
-    const mk = v => { const s = AC.createMediaElementSource(v), g = AC.createGain(); s.connect(g); g.connect(AC.destination); g.connect(dest); return g; };
-    gMe = mk(vMe); gFilm = mk(vFilm);
-    gMic = AC.createGain(); gMic.connect(dest); // le micro va seulement dans l'enregistrement, pas dans les haut-parleurs
+    // film : élément -> volume -> haut-parleurs + enregistrement
+    const fs = AC.createMediaElementSource(vFilm); gFilm = AC.createGain(); fs.connect(gFilm); gFilm.connect(AC.destination); gFilm.connect(dest);
+    // voix : (ta vidéo ou le micro) -> filtre grave -> compresseur -> volume -> enregistrement
+    hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
+    comp = AC.createDynamicsCompressor();
+    gVoice = AC.createGain(); hp.connect(comp); comp.connect(gVoice); gVoice.connect(dest);
+    mon = AC.createGain(); gVoice.connect(mon); mon.connect(AC.destination); // écoute de ta vidéo (mode deux vidéos seulement, jamais le micro)
+    an = AC.createAnalyser(); an.fftSize = 1024; anBuf = new Float32Array(an.fftSize); hp.connect(an);
+    const ms = AC.createMediaElementSource(vMe); gMe = AC.createGain(); ms.connect(gMe); gMe.connect(hp);
+    gMic = AC.createGain(); gMic.connect(hp);
     AC.resume().catch(() => {});
   } catch (e) { AC = null; dest = null; gMe = gFilm = gMic = null; }
-  vols(); hookMic();
+  vols(); hookMic(); voiceFx();
 }
+function voiceFx() {
+  if (!comp) return;
+  const on = S.vproc;
+  hp.frequency.value = on ? 90 : 10;
+  comp.threshold.value = on ? -26 : 0; comp.knee.value = on ? 10 : 0; comp.ratio.value = on ? 4 : 1;
+  comp.attack.value = 0.004; comp.release.value = 0.2;
+  gVoice.gain.value = on ? 1.6 : 1; // rattrape le volume perdu par la compression
+}
+// détection de la voix : le film baisse un peu quand tu parles, sans jamais se couper
+function voiceLevel() {
+  if (!an || !an.getFloatTimeDomainData) return 0;
+  an.getFloatTimeDomainData(anBuf);
+  let sum = 0; for (let i = 0; i < anBuf.length; i++) sum += anBuf[i] * anBuf[i];
+  return Math.sqrt(sum / anBuf.length);
+}
+function duckTick() {
+  if (!gFilm || !AC) return;
+  const voiceOn = live() ? !!micSrc : (loaded.me && !vMe.paused);
+  const lvl = voiceOn ? voiceLevel() : 0, now = performance.now();
+  if (lvl > 0.025) lastVoice = now;
+  const t = voiceOn && now - lastVoice < 350;
+  if (t !== talking) {
+    talking = t;
+    $('meter').classList.toggle('on', t);
+    $('meterTxt').textContent = t ? 'Ta voix : on t\'entend' : (voiceOn ? 'Ta voix : silence' : 'Ta voix : rien pour l\'instant');
+  }
+  const base = S.volFilm / 100, target = S.duck && t ? base * Math.max(30, S.duckAmt) / 100 : base;
+  gFilm.gain.setTargetAtTime(target, AC.currentTime, t ? 0.08 : 0.4);
+}
+setInterval(duckTick, 50);
 function hookMic() {
   if (!AC || !gMic) return;
   if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
@@ -282,7 +366,7 @@ function hookMic() {
   }
 }
 function vols() {
-  if (gMe) { gMe.gain.value = S.volMe / 100; gMic.gain.value = S.volMe / 100; gFilm.gain.value = S.volFilm / 100; }
+  if (gMe) { gMe.gain.value = S.volMe / 100; gMic.gain.value = S.volMe / 100; gFilm.gain.value = S.volFilm / 100; mon.gain.value = live() ? 0 : 1; }
   else { vMe.volume = Math.min(1, S.volMe / 100); vFilm.volume = Math.min(1, S.volFilm / 100); }
 }
 document.addEventListener('pointerdown', audio, true);
@@ -370,7 +454,7 @@ function half(key, x, y, w, h, k) {
   if (!on || v.readyState < 2 || !v.videoWidth) {
     placeholder(key, x, y, w, h, k); geo[key] = { x, y, w, h, dw: w, dh: h, mir: false }; ctx.restore(); return;
   }
-  const mir = key === 'me' && live() && S.mirror;
+  const mir = (key === 'me' && live() && S.mirror) || (key === 'film' && S.fx.fmirror);
   if (mir) { ctx.translate(2 * x + w, 0); ctx.scale(-1, 1); }
   const vw = v.videoWidth, vh = v.videoHeight;
   let s;
@@ -383,10 +467,40 @@ function half(key, x, y, w, h, k) {
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y, w, h);
     s = Math.min(w / vw, h / vh) * c.zoom;
   } else s = Math.max(w / vw, h / vh) * c.zoom;
-  const dw = vw * s, dh = vh * s, cx = mir ? -c.x : c.x;
-  ctx.drawImage(v, x + (w - dw) * (cx + 1) / 2, y + (h - dh) * (c.y + 1) / 2, dw, dh);
-  geo[key] = { x, y, w, h, dw, dh };
+  const L = clipLen(), p = L ? clamp(pos / L, 0, 1) : 0;
+  const extra = key === 'film' ? (S.fx.kb ? 1 + 0.08 * p : 1) : punch;
+  const dw = vw * s * extra, dh = vh * s * extra, cx = mir ? -c.x : c.x;
+  const bx = x + (w - vw * s) * (cx + 1) / 2, by = y + (h - vh * s) * (c.y + 1) / 2; // cadrage choisi
+  const ox = bx - (dw - vw * s) / 2, oy = by - (dh - vh * s) * (key === 'me' ? 0.35 : 0.5); // zoom centré (visage un peu plus haut)
+  ctx.drawImage(v, ox, oy, dw, dh);
+  geo[key] = { x, y, w, h, dw: vw * s, dh: vh * s };
+  if (key === 'film') filmFx(v, x, y, w, h, ox, oy, dw, dh);
   ctx.restore();
+}
+function filmFx(v, x, y, w, h, ox, oy, dw, dh) {
+  const f = S.fx.filt;
+  if (f !== 'none') {
+    ctx.save();
+    if (f === 'bw') { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(x, y, w, h); }
+    else if (f === 'warm') { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(255,150,60,.45)'; ctx.fillRect(x, y, w, h); }
+    else if (f === 'cool') { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(60,140,255,.45)'; ctx.fillRect(x, y, w, h); }
+    else if (f === 'pop') { ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.35; ctx.drawImage(v, ox, oy, dw, dh); }
+    ctx.restore();
+  }
+  if (S.fx.vig) {
+    const cx = x + w / 2, cy = y + h / 2, r = Math.hypot(w, h) / 2;
+    const g = ctx.createRadialGradient(cx, cy, r * 0.45, cx, cy, r);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  }
+}
+function liveBadge(x, y, k) {
+  const fs = 34 * k, padX = 18 * k, h = 54 * k, dot = 9 * k;
+  ctx.font = `800 ${fs}px ${FONT}`;
+  const tw = ctx.measureText('LIVE').width, w = padX * 2 + dot * 2 + 12 * k + tw;
+  ctx.fillStyle = '#e8251a'; rr(x, y, w, h, 10 * k); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + padX + dot, y + h / 2, dot, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('LIVE', x + padX + dot * 2 + 12 * k, y + h / 2 + 2 * k);
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 function drawTitle(W, H, k, sy) {
@@ -400,6 +514,11 @@ function drawTitle(W, H, k, sy) {
   if (cur) lines.push(cur);
   const lh = fs * 1.22, bh = lines.length * lh;
   const cy = S.tpos === 'top' ? 190 * k + bh / 2 : S.tpos === 'bot' ? H - 440 * k - bh / 2 : sy;
+  ctx.save();
+  if (S.fx.tpop && (playing || exporting) && pos < 0.7) {
+    const q = clamp(pos / 0.7, 0, 1), c1 = 1.70158, c3 = c1 + 1, sc = Math.max(0.01, 1 + c3 * Math.pow(q - 1, 3) + c1 * Math.pow(q - 1, 2));
+    ctx.translate(W / 2, cy); ctx.scale(sc, sc); ctx.translate(-W / 2, -cy);
+  }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   lines.forEach((l, i) => {
     const ly = cy - bh / 2 + lh * (i + 0.5);
@@ -412,13 +531,19 @@ function drawTitle(W, H, k, sy) {
       ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, ly, W - 60 * k);
     }
   });
+  ctx.restore();
 }
 function draw() {
   const W = cv.width, H = cv.height, k = W / 1080, sy = Math.round(H * S.split / 100);
   const topK = S.swap ? 'film' : 'me', botK = S.swap ? 'me' : 'film';
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   half(topK, 0, 0, W, sy, k); half(botK, 0, sy, W, H - sy, k);
-  if (S.line > 0) { ctx.fillStyle = '#fff'; ctx.fillRect(0, sy - S.line * k / 2, W, S.line * k); }
+  if (S.line > 0) { ctx.fillStyle = S.lcol; ctx.fillRect(0, sy - S.line * k / 2, W, S.line * k); }
+  if (S.fx.prog) {
+    const L = clipLen(), p = L ? clamp(pos / L, 0, 1) : 0, bh = Math.max(S.line, 8) * k;
+    ctx.fillStyle = S.lcol === '#9146ff' ? '#ffffff' : '#9146ff'; ctx.fillRect(0, sy - bh / 2, W * p, bh);
+  }
+  if (S.fx.live && meOn()) liveBadge(36 * k, (S.swap ? sy : 0) + (S.swap ? 36 : 170) * k, k);
   drawTitle(W, H, k, sy);
 }
 function setQuality() {
@@ -486,7 +611,10 @@ function fillAll() {
   $('tsize').value = S.tsize; $('o_tsize').textContent = S.tsize;
   $('volMe').value = S.volMe; $('o_volMe').textContent = S.volMe + ' %';
   $('volFilm').value = S.volFilm; $('o_volFilm').textContent = S.volFilm + ' %';
-  radios('q', S.q);
+  radios('q', S.q); radios('filt', S.fx.filt); radios('lcol', S.lcol);
+  document.querySelectorAll('input[data-fx]').forEach(c => { c.checked = !!S.fx[c.dataset.fx]; });
+  $('duck').checked = !!S.duck; $('vproc').checked = !!S.vproc;
+  $('duckAmt').value = S.duckAmt; $('o_duckAmt').textContent = S.duckAmt + ' %'; $('duckRow').hidden = !S.duck;
 }
 function applyMode() {
   document.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== S.mode; });
@@ -495,6 +623,7 @@ function applyMode() {
     ? 'Au départ, un compte à rebours de 3 secondes, puis le film démarre et tout s\'enregistre. Garde l\'écran allumé.'
     : 'La vidéo se fabrique en temps réel : un clip de 45 s prend 45 s. Garde l\'écran allumé et reste sur la page.';
   if (!live()) stopCam();
+  vols();
   stop(); pos = 0; syncFields(); seekAll(); dirty = true;
 }
 const changed = () => { dirty = true; store(); };
@@ -514,6 +643,12 @@ document.querySelectorAll('input[name=tsty]').forEach(r => r.addEventListener('c
 $('tsize').addEventListener('input', e => { S.tsize = +e.target.value; $('o_tsize').textContent = S.tsize; changed(); });
 $('volMe').addEventListener('input', e => { S.volMe = +e.target.value; $('o_volMe').textContent = S.volMe + ' %'; vols(); store(); });
 $('volFilm').addEventListener('input', e => { S.volFilm = +e.target.value; $('o_volFilm').textContent = S.volFilm + ' %'; vols(); store(); });
+document.querySelectorAll('input[data-fx]').forEach(c => c.addEventListener('change', () => { S.fx[c.dataset.fx] = c.checked; changed(); }));
+document.querySelectorAll('input[name=filt]').forEach(r => r.addEventListener('change', () => { S.fx.filt = r.value; changed(); }));
+document.querySelectorAll('input[name=lcol]').forEach(r => r.addEventListener('change', () => { S.lcol = r.value; changed(); }));
+$('duck').addEventListener('change', e => { S.duck = e.target.checked; $('duckRow').hidden = !S.duck; store(); });
+$('duckAmt').addEventListener('input', e => { S.duckAmt = +e.target.value; $('o_duckAmt').textContent = S.duckAmt + ' %'; store(); });
+$('vproc').addEventListener('change', e => { S.vproc = e.target.checked; voiceFx(); store(); });
 document.querySelectorAll('input[name=q]').forEach(r => r.addEventListener('change', () => { S.q = +r.value; setQuality(); syncFields(); changed(); }));
 
 /* ---------- loading files ---------- */
@@ -586,6 +721,7 @@ function tick() {
     dirty = true;
   }
   if (live() && camStream) dirty = true;
+  if (Math.abs(punch - punchTo) > 0.002) { punch += (punchTo - punch) * 0.18; dirty = true; } else punch = punchTo;
   if (dirty) { dirty = false; draw(); }
   requestAnimationFrame(tick);
 }
@@ -593,10 +729,10 @@ function tick() {
 /* ---------- pointer drag on preview ---------- */
 let drag = null;
 cv.addEventListener('pointerdown', e => {
-  if (exporting) return;
   const r = cv.getBoundingClientRect(), sc = cv.width / r.width;
   const py = (e.clientY - r.top) * sc, sy = cv.height * S.split / 100;
   const key = py < sy ? (S.swap ? 'film' : 'me') : (S.swap ? 'me' : 'film');
+  if (exporting) { if (S.fx.punch && key === 'me') punchTo = punchTo > 1 ? 1 : 1.3; return; }
   drag = { key, x: e.clientX, y: e.clientY, sc };
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   if (who !== key) { who = key; fillFrame(); }
@@ -623,7 +759,7 @@ function pickMime() {
   return '';
 }
 let rec = null, chunks = [], lastBlob = null, outURL = null, outExt = 'mp4', wake = null;
-const lockIds = ['s0', 's1', 's2', 's3', 's4', 's5'];
+const lockIds = ['s0', 's1', 's2', 's3', 's4', 's4b', 's5'];
 function busy(on) {
   exporting = on;
   for (const id of lockIds) $(id).inert = on;
@@ -671,7 +807,7 @@ function finishExport() {
   else if (exporting) { busy(false); $('status').textContent = 'Enregistrement arrêté.'; }
 }
 function done() {
-  busy(false);
+  busy(false); punchTo = 1;
   try { wake && wake.release(); } catch (e) {}
   pos = 0; syncClock(); seekAll();
   if (cancelled) { $('status').textContent = 'Enregistrement arrêté.'; $('barI').style.width = '0%'; return; }
