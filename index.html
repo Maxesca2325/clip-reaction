@@ -107,6 +107,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0;cursor
 .cd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font:800 min(30vw,180px)/1 Montserrat,system-ui,sans-serif;border-radius:14px;pointer-events:none}
 .hidv{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);z-index:60;transform:translate(-50%,-90px);background:var(--acc);color:#fff;font:700 14px Montserrat,system-ui,sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+.ptr.anim{transition:transform .25s ease}
+.upd{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:60;width:min(92vw,420px);min-height:52px;padding:10px 16px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:700 15px Montserrat,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer}
 @media(min-width:900px){
   .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);padding-top:24px}
   .stage{margin:0;border-radius:20px;padding:18px;position:sticky;top:16px;align-self:start}
@@ -123,6 +126,8 @@ button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
   <button type="button" id="installBtn" hidden>Installer l'app</button>
 </div></header>
 
+<div class="ptr" id="ptr" aria-live="polite">Tire pour recharger</div>
+<button type="button" class="upd" id="upd" hidden>Nouvelle version prête : touche pour mettre à jour</button>
 <main class="wrap grid">
   <div class="stage">
     <div class="screen"><div class="cvbox"><canvas id="cv" width="1080" height="1920" aria-label="Aperçu de la vidéo verticale"></canvas><div id="cd" class="cd" hidden aria-live="assertive"></div></div></div>
@@ -790,7 +795,7 @@ function pickMime() {
   for (const m of MIMES) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
   return '';
 }
-let rec = null, chunks = [], lastBlob = null, outURL = null, outExt = 'mp4', wake = null;
+let savedOnce = false, rec = null, chunks = [], lastBlob = null, outURL = null, outExt = 'mp4', wake = null;
 const lockIds = ['s0', 's1', 's2', 's3', 's4', 's4b', 's5'];
 function busy(on) {
   exporting = on;
@@ -850,6 +855,7 @@ function done() {
   if (cancelled) { $('status').textContent = 'Enregistrement arrêté.'; $('barI').style.width = '0%'; return; }
   const type = (rec && rec.mimeType) || (chunks[0] && chunks[0].type) || 'video/webm';
   outExt = type.includes('mp4') ? 'mp4' : 'webm';
+  savedOnce = false;
   lastBlob = new Blob(chunks, { type: outExt === 'mp4' ? 'video/mp4' : 'video/webm' });
   if (!lastBlob.size) { $('status').textContent = 'La vidéo est vide. Réessaie en gardant l\'écran allumé.'; return; }
   if (outURL) URL.revokeObjectURL(outURL);
@@ -876,15 +882,15 @@ $('save').addEventListener('click', async () => {
   if (!inClaude) {
     try {
       const f = new File([lastBlob], name, { type: lastBlob.type });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); msg.textContent = 'Choisis « Enregistrer la vidéo » pour la mettre dans ta galerie.'; return; }
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); savedOnce = true; msg.textContent = 'Choisis « Enregistrer la vidéo » pour la mettre dans ta galerie.'; return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = outURL; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = outURL; a.download = name; document.body.appendChild(a); a.click(); a.remove(); savedOnce = true;
     msg.textContent = 'Téléchargement lancé.'; return;
   }
   const d = dl !== undefined ? dl : await Promise.race([dlP, wait(4000).then(() => null)]);
   if (!d) { msg.textContent = 'L\'enregistrement de fichier n\'est pas disponible dans cette vue. Ouvre la page dans l\'app Claude ou sur claude.ai.'; return; }
   try {
-    const r = await d.save({ filename: name, data: lastBlob });
+    const r = await d.save({ filename: name, data: lastBlob }); savedOnce = true;
     msg.textContent = r && r.status === 'delivered' ? 'Vidéo envoyée.' : 'C\'est fait. Sur iPhone, choisis « Enregistrer la vidéo » pour la mettre dans Photos.';
   } catch (e) {
     const c = e && e.code;
@@ -913,6 +919,47 @@ let installEv = null;
 window.addEventListener('beforeinstallprompt', e => { if (inClaude) return; e.preventDefault(); installEv = e; $('installBtn').hidden = false; });
 window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
 $('installBtn').addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; $('installBtn').hidden = true; });
+/* ---------- recharger à zéro (tirer vers le bas dans l'app installée) ---------- */
+const APP_V = '2026-12-12c';
+const ptr = $('ptr'), PULL = 90;
+function ptrShow(d, txt) {
+  ptr.classList.toggle('anim', !d);
+  ptr.style.transform = `translate(-50%, ${d ? Math.min(d, 140) * 0.7 - 30 : -90}px)`;
+  ptr.textContent = txt || (d >= PULL ? 'Relâche pour recharger' : 'Tire pour recharger');
+}
+function ptrFlash(txt) { ptrShow(PULL, txt); setTimeout(() => ptrShow(0), 2200); }
+async function hardReload() {
+  if (exporting) { ptrFlash('Arrête d\'abord l\'enregistrement'); return; }
+  if (lastBlob && !savedOnce && !confirm('Ta vidéo prête n\'est pas encore enregistrée. Si tu recharges, elle sera perdue. Recharger quand même ?')) { ptrShow(0); return; }
+  ptrShow(PULL, 'Mise à jour…');
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+  try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {}
+  location.reload();
+}
+if (!inClaude && standalone) {
+  let pY = null, pD = 0;
+  document.addEventListener('touchstart', e => {
+    pY = (window.scrollY > 0 || e.touches.length !== 1 || e.target.closest('canvas,input[type=range],textarea')) ? null : e.touches[0].clientY; pD = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (pY == null) return;
+    pD = window.scrollY > 0 ? 0 : Math.max(0, e.touches[0].clientY - pY);
+    ptrShow(pD);
+  }, { passive: true });
+  const end = () => { if (pY == null) return; const d = pD; pY = null; pD = 0; if (d >= PULL) hardReload(); else ptrShow(0); };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+}
+$('upd').addEventListener('click', hardReload);
+async function checkUpdate() {
+  if (inClaude || exporting || !navigator.onLine || !$('upd').hidden) return;
+  try {
+    const t = await (await fetch('./index.html', { cache: 'no-store' })).text();
+    const m = t.match(/const APP_V = '([^']+)'/);
+    if (m && m[1] !== APP_V) $('upd').hidden = false;
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setTimeout(checkUpdate, 4000);
 if (document.fonts && document.fonts.load) document.fonts.load('800 64px Montserrat').then(() => { dirty = true; }).catch(() => {});
 requestAnimationFrame(tick);
 }
