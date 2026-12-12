@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clip réaction</title>
+<meta name="claude:search" content="Un petit studio vidéo dans le navigateur pour faire des clips verticaux 9:16 en écran partagé, comme les clips de live Twitch repostés sur TikTok : la caméra frontale filme ta tête en haut pendant qu'un film joue en bas, et tout s'enregistre ensemble. On choisit le début et la durée du passage, le cadrage, un titre et le volume, puis on récupère une vidéo 1080x1920. Un second mode assemble deux vidéos déjà filmées. Interface sombre avec un grand aperçu vertical.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1f8,#0d0b11);--ink:light-dark(#17131d,#f2eff7);--mut:light-dark(#5b5468,#a69fb4);--line:light-dark(#ddd6e8,#2a2433);--field:light-dark(#fff,#18141f);--acc:#9146ff;--acc-ink:light-dark(#6b22e0,#b48bff);--stage:#07060a;--rec:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--stage);color:#f2eff7;padding:22px 0 16px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+h1 i{font-style:normal;color:#b48bff}
+header p{margin:0;color:#c9c2d6;max-width:62ch;font-size:16px}
+.grid{display:grid;gap:8px 32px;grid-template-columns:minmax(0,1fr);padding-bottom:48px}
+.stage{background:var(--stage);margin:0 -16px;padding:4px 16px 14px;color:#f2eff7}
+.screen{display:flex;justify-content:center}
+canvas{display:block;height:min(62vh,640px);aspect-ratio:9/16;max-width:100%;border-radius:14px;background:#000;touch-action:none;cursor:grab;box-shadow:0 0 0 1px #2a2433}
+.transport{display:flex;align-items:center;gap:12px;max-width:520px;margin:12px auto 0}
+.round{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer}
+.round svg{width:20px;height:20px;fill:currentColor}
+.clock{flex:none;font-variant-numeric:tabular-nums;font-size:14px;color:#c9c2d6;min-width:84px;text-align:right}
+.hint{text-align:center;color:#a69fb4;font-size:13px;margin:8px 0 0}
+.modes{padding:18px 0 4px}
+section.step{padding:22px 0;border-bottom:1px solid var(--line)}
+section.step:last-child{border-bottom:0}
+h2{font-size:20px;line-height:1.2;margin:0 0 14px;font-weight:800}
+h2 span{color:var(--acc-ink)}
+p.note{color:var(--mut);font-size:14px;margin:10px 0 0}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.file,.cam{position:relative;display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:14px;background:var(--field);border:1.5px dashed var(--line);cursor:pointer;min-height:92px;text-align:left;color:var(--ink);font:inherit}
+.file:focus-within,.cam:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.file b,.cam b{font-size:17px}
+.file span,.cam span{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.ok{border-style:solid;border-color:var(--acc)}
+.ok span{color:var(--ink)}
+.row2{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--acc)}
+.tf{margin-bottom:18px}
+.tf .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tf label{font-weight:700}
+.tin{width:118px;height:44px;font:600 16px Montserrat,system-ui,sans-serif;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}
+.tin:focus,.txt:focus{outline:3px solid var(--acc);outline-offset:1px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0;cursor:pointer}
+.transport input[type=range]{flex:1}
+.nudge,.presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.presets{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:6px}
+.nudge button,.presets button,.ghost{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer;padding:0 6px}
+.nudge button:active,.presets button:active,.ghost:active{background:var(--acc);color:#fff;border-color:var(--acc)}
+.len{font-size:16px;margin:4px 0 18px;padding:12px 14px;border-radius:12px;background:var(--field)}
+.len b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
+.seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--field);border:1.5px solid var(--line);margin-bottom:14px}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:grid;place-items:center;min-height:40px;border-radius:9px;font-weight:700;font-size:15px;cursor:pointer;text-align:center;padding:2px 6px;line-height:1.2}
+.seg input:checked+span{background:var(--acc);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--acc-ink);outline-offset:1px}
+.seg.big span{min-height:52px;font-size:16px}
+.sl{display:block;margin-bottom:6px}
+.sl .row{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.sl output{font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}
+.sub{font-size:13px;font-weight:700;color:var(--mut);margin:16px 0 8px}
+.txt{width:100%;height:48px;padding:0 14px;font:600 16px Montserrat,system-ui,sans-serif;border-radius:12px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);margin-bottom:14px}
+.go{width:100%;height:58px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:800 18px Montserrat,system-ui,sans-serif;cursor:pointer}
+.go.stop{background:var(--rec)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#status{font-weight:600;min-height:1.5em;margin:0}
+#out{margin-top:16px}
+#out video{display:block;width:100%;max-width:300px;aspect-ratio:9/16;background:#000;border-radius:12px;margin:0 auto 12px}
+.warn{color:var(--rec);font-weight:600}
+.cvbox{position:relative}
+.cd{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font:800 min(30vw,180px)/1 Montserrat,system-ui,sans-serif;border-radius:14px;pointer-events:none}
+.hidv{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+button:focus-visible{outline:3px solid var(--acc-ink);outline-offset:2px}
+@media(min-width:900px){
+  .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);padding-top:24px}
+  .stage{margin:0;border-radius:20px;padding:18px;position:sticky;top:16px;align-self:start}
+  canvas{height:min(76vh,760px)}
+  .modes{padding-top:0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Clip <i>réaction</i></h1>
+  <p>Lance un film, la caméra filme ta tête en même temps, et tout s'enregistre en vertical : toi en haut, le film en bas. Rien ne quitte ton téléphone.</p>
+</div></header>
+
+<main class="wrap grid">
+  <div class="stage">
+    <div class="screen"><div class="cvbox"><canvas id="cv" width="1080" height="1920" aria-label="Aperçu de la vidéo verticale"></canvas><div id="cd" class="cd" hidden aria-live="assertive"></div></div></div>
+    <div class="transport">
+      <button id="play" class="round" type="button" aria-label="Lire le film"><svg viewBox="0 0 24 24"><path id="playIco" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+      <input id="scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Position dans le passage">
+      <span id="clock" class="clock">0:00 / 0:00</span>
+    </div>
+    <p class="hint">Glisse le doigt sur une moitié de l'aperçu pour la recadrer.</p>
+  </div>
+
+  <div class="panel">
+    <div class="modes" id="s0">
+      <div class="seg big" role="radiogroup" aria-label="Façon de faire le clip">
+        <label><input type="radio" name="mode" value="live" checked><span>En direct avec la caméra</span></label>
+        <label><input type="radio" name="mode" value="edit"><span>Avec deux vidéos déjà filmées</span></label>
+      </div>
+    </div>
+
+    <section class="step" id="s1">
+      <h2><span>1.</span> <span data-only="live">La caméra et le film</span><span data-only="edit" hidden>Tes deux vidéos</span></h2>
+      <div class="pick">
+        <button type="button" class="cam" id="camBtn" data-only="live"><b>Ta caméra</b><span id="camName">Touche pour l'allumer</span></button>
+        <label class="file" id="lMe" data-only="edit" hidden><input id="fMe" type="file" accept="video/*"><b>Ta vidéo</b><span id="nMe">Ta réaction face caméra</span></label>
+        <label class="file" id="lFilm"><input id="fFilm" type="file" accept="video/*"><b>Le film</b><span id="nFilm">Choisis le fichier du film</span></label>
+      </div>
+      <p class="note warn" id="camMsg" hidden></p>
+      <div class="row2">
+        <button type="button" class="ghost" id="flip" data-only="live">Changer de caméra</button>
+        <label class="check" data-only="live"><input id="mirror" type="checkbox" checked> Effet miroir</label>
+        <label class="check"><input id="swap" type="checkbox"> Film en haut, toi en bas</label>
+      </div>
+    </section>
+
+    <section class="step" id="s2">
+      <h2><span>2.</span> Le passage du film</h2>
+      <div class="tf" data-k="fStart">
+        <div class="row"><label for="fStart_r">Commencer le film à</label><input class="tin" id="fStart_t" inputmode="decimal" value="0:00.0" aria-label="Début dans le film, en minutes et secondes"></div>
+        <input type="range" id="fStart_r" min="0" max="1" step="0.1" value="0">
+        <div class="nudge"><button type="button" data-d="-60">−1 min</button><button type="button" data-d="-5">−5 s</button><button type="button" data-d="-1">−1 s</button><button type="button" data-d="1">+1 s</button><button type="button" data-d="5">+5 s</button><button type="button" data-d="60">+1 min</button></div>
+      </div>
+      <div class="tf" data-k="len">
+        <div class="row"><label for="len_r">Durée à enregistrer</label><input class="tin" id="len_t" inputmode="decimal" value="0:00.0" aria-label="Durée en minutes et secondes"></div>
+        <input type="range" id="len_r" min="0" max="1" step="0.1" value="0">
+        <div class="presets" id="presets"><button type="button" data-l="30">30 s</button><button type="button" data-l="60">1 min</button><button type="button" data-l="180">3 min</button><button type="button" data-l="600">10 min</button><button type="button" data-l="end">Jusqu'au bout</button></div>
+      </div>
+      <p class="len">Le clip : <b id="len">0:00</b> <span id="lenNote"></span></p>
+      <div class="tf" data-k="rOff" data-only="edit" hidden>
+        <div class="row"><label for="rOff_r">Ta vidéo démarre à</label><input class="tin" id="rOff_t" inputmode="decimal" value="0:00.0" aria-label="Moment où ta vidéo démarre, en minutes et secondes"></div>
+        <input type="range" id="rOff_r" min="0" max="1" step="0.1" value="0">
+        <div class="nudge"><button type="button" data-d="-5">−5 s</button><button type="button" data-d="-1">−1 s</button><button type="button" data-d="-0.1">−0,1</button><button type="button" data-d="0.1">+0,1</button><button type="button" data-d="1">+1 s</button><button type="button" data-d="5">+5 s</button></div>
+        <p class="note">Règle ce départ pour que ta réaction tombe pile au bon moment du film.</p>
+      </div>
+    </section>
+
+    <section class="step" id="s3">
+      <h2><span>3.</span> Cadrage</h2>
+      <div class="seg" role="radiogroup" aria-label="Moitié à recadrer">
+        <label><input type="radio" name="who" value="me" checked><span>Toi</span></label>
+        <label><input type="radio" name="who" value="film"><span>Le film</span></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Façon de remplir la moitié">
+        <label><input type="radio" name="fit" value="fill" checked><span>Remplir</span></label>
+        <label><input type="radio" name="fit" value="fit"><span>Image entière</span></label>
+      </div>
+      <label class="sl"><span class="row">Zoom <output id="o_zoom">100 %</output></span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
+      <label class="sl"><span class="row">Gauche ↔ droite</span><input type="range" id="px" min="-1" max="1" step="0.01" value="0"></label>
+      <label class="sl"><span class="row">Haut ↕ bas</span><input type="range" id="py" min="-1" max="1" step="0.01" value="0"></label>
+      <button type="button" class="ghost" id="recenter">Recentrer</button>
+      <p class="sub">Les deux moitiés</p>
+      <label class="sl"><span class="row">Taille de la moitié du haut <output id="o_split">40 %</output></span><input type="range" id="split" min="30" max="70" step="1" value="40"></label>
+      <label class="sl"><span class="row">Trait entre les deux <output id="o_line">6 px</output></span><input type="range" id="line" min="0" max="20" step="1" value="6"></label>
+    </section>
+
+    <section class="step" id="s4">
+      <h2><span>4.</span> Titre</h2>
+      <input class="txt" id="title" type="text" maxlength="90" placeholder="Ex. : Quand il découvre le plan…" aria-label="Texte du titre (laisser vide pour aucun titre)">
+      <div class="seg" role="radiogroup" aria-label="Place du titre">
+        <label><input type="radio" name="tpos" value="top"><span>En haut</span></label>
+        <label><input type="radio" name="tpos" value="mid" checked><span>Au milieu</span></label>
+        <label><input type="radio" name="tpos" value="bot"><span>En bas</span></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Style du titre">
+        <label><input type="radio" name="tsty" value="band" checked><span>Bande blanche</span></label>
+        <label><input type="radio" name="tsty" value="outline"><span>Contour noir</span></label>
+      </div>
+      <label class="sl"><span class="row">Taille du texte <output id="o_tsize">64</output></span><input type="range" id="tsize" min="40" max="110" step="1" value="64"></label>
+      <p class="note">Les positions évitent les boutons de TikTok, en haut de l'écran et en bas avec la légende.</p>
+    </section>
+
+    <section class="step" id="s5">
+      <h2><span>5.</span> Son</h2>
+      <label class="sl"><span class="row">Ta voix <output id="o_volMe">100 %</output></span><input type="range" id="volMe" min="0" max="200" step="1" value="100"></label>
+      <label class="sl"><span class="row">Le film <output id="o_volFilm">100 %</output></span><input type="range" id="volFilm" min="0" max="150" step="1" value="100"></label>
+      <p class="note" data-only="live">Mets des écouteurs : le son du film entre directement dans la vidéo, et le micro ne garde que ta voix, sans écho.</p>
+    </section>
+
+    <section class="step" id="s6">
+      <h2><span>6.</span> Enregistrer</h2>
+      <div class="seg" role="radiogroup" aria-label="Qualité">
+        <label><input type="radio" name="q" value="1080" checked><span>1080p (TikTok)</span></label>
+        <label><input type="radio" name="q" value="720"><span>720p (plus léger)</span></label>
+      </div>
+      <button type="button" class="go" id="go">Lancer l'enregistrement</button>
+      <div class="bar"><i id="barI"></i></div>
+      <p id="status" role="status"></p>
+      <p class="note" id="fmt"></p>
+      <div id="out" hidden>
+        <video id="res" controls playsinline></video>
+        <button type="button" class="go" id="save">Enregistrer la vidéo</button>
+        <p class="note" id="saveMsg" role="status"></p>
+      </div>
+      <p class="note">Un extrait de film sous droits peut faire bloquer ou démonétiser ta vidéo. Parle vraiment par‑dessus (avis, blague, explication) pour que le clip soit le tien.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const cv = $('cv'), ctx = cv.getContext('2d');
+const vMe = document.createElement('video'), vFilm = document.createElement('video'), vCam = document.createElement('video');
+let dirty = true;
+for (const v of [vMe, vFilm, vCam]) {
+  v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  v.preload = 'auto'; v.className = 'hidv';
+  document.body.appendChild(v);
+  for (const ev of ['loadeddata', 'seeked', 'canplay']) v.addEventListener(ev, () => { dirty = true; });
+}
+vCam.muted = true; vCam.autoplay = true;
+const loaded = { me: false, film: false };
+
+const DEF = { mode: 'live', split: 40, swap: false, line: 6, mirror: true, me: { fit: 'fill', zoom: 1, x: 0, y: 0 }, film: { fit: 'fill', zoom: 1, x: 0, y: 0 },
+  volMe: 100, volFilm: 100, title: '', tpos: 'mid', tsty: 'band', tsize: 64, q: 1080 };
+let S = JSON.parse(JSON.stringify(DEF));
+try {
+  const s = JSON.parse(localStorage.getItem('clipreaction.v3') || 'null');
+  if (s && typeof s === 'object') S = { ...S, ...s, me: { ...DEF.me, ...(s.me || {}) }, film: { ...DEF.film, ...(s.film || {}) } };
+} catch (e) {}
+const store = () => { try { localStorage.setItem('clipreaction.v3', JSON.stringify(S)); } catch (e) {} };
+const T = { fStart: 0, len: 0, rOff: 0 };
+let who = 'me', pos = 0, playing = false, exporting = false, cancelled = false, count = 0;
+let camStream = null, facing = 'user';
+const geo = { me: null, film: null };
+const blur = {}; for (const k of ['me', 'film']) { const c = document.createElement('canvas'); blur[k] = { c, x: c.getContext('2d') }; }
+const live = () => S.mode === 'live';
+const meV = () => live() ? vCam : vMe;
+const meOn = () => live() ? !!(camStream && vCam.videoWidth) : loaded.me;
+
+/* ---------- time helpers ---------- */
+function fmt(t) {
+  const d = Math.round(Math.max(0, t || 0) * 10), h = Math.floor(d / 36000), m = Math.floor(d % 36000 / 600);
+  const s = ((d % 600) / 10).toFixed(1).padStart(4, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+const fmtS = t => fmt(t).replace(/\.\d$/, '');
+function parseTime(str) {
+  const parts = String(str).trim().replace(',', '.').split(':').map(Number);
+  if (!parts.length || parts.some(n => !isFinite(n) || n < 0)) return null;
+  return parts.reduce((a, b) => a * 60 + b, 0);
+}
+
+/* ---------- audio ---------- */
+let AC = null, gMe = null, gFilm = null, gMic = null, micSrc = null, dest = null;
+function audio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+  try {
+    const C = window.AudioContext || window.webkitAudioContext;
+    AC = new C();
+    dest = AC.createMediaStreamDestination();
+    const mk = v => { const s = AC.createMediaElementSource(v), g = AC.createGain(); s.connect(g); g.connect(AC.destination); g.connect(dest); return g; };
+    gMe = mk(vMe); gFilm = mk(vFilm);
+    gMic = AC.createGain(); gMic.connect(dest); // le micro va seulement dans l'enregistrement, pas dans les haut-parleurs
+    AC.resume().catch(() => {});
+  } catch (e) { AC = null; dest = null; gMe = gFilm = gMic = null; }
+  vols(); hookMic();
+}
+function hookMic() {
+  if (!AC || !gMic) return;
+  if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
+  if (camStream && camStream.getAudioTracks().length) {
+    try { micSrc = AC.createMediaStreamSource(new MediaStream(camStream.getAudioTracks())); micSrc.connect(gMic); } catch (e) { micSrc = null; }
+  }
+}
+function vols() {
+  if (gMe) { gMe.gain.value = S.volMe / 100; gMic.gain.value = S.volMe / 100; gFilm.gain.value = S.volFilm / 100; }
+  else { vMe.volume = Math.min(1, S.volMe / 100); vFilm.volume = Math.min(1, S.volFilm / 100); }
+}
+document.addEventListener('pointerdown', audio, true);
+
+/* ---------- camera ---------- */
+function camText(t, bad) { $('camName').textContent = t; $('camBtn').classList.toggle('ok', !bad && !!camStream); }
+function stopCam() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; vCam.srcObject = null; camText('Touche pour l\'allumer', true); hookMic(); dirty = true;
+}
+async function startCam() {
+  audio();
+  $('camMsg').hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFail({ name: 'NoApi' }); return; }
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camText('Ouverture…', true);
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    camStream = st; vCam.srcObject = st;
+    await vCam.play().catch(() => {});
+    const name = facing === 'user' ? 'Caméra de face' : 'Caméra arrière';
+    camText(st.getAudioTracks().length ? `${name} et micro allumés` : `${name} allumée, sans micro`);
+    hookMic(); dirty = true;
+  } catch (e) { camFail(e); }
+}
+function camFail(e) {
+  camStream = null; vCam.srcObject = null;
+  const n = e && e.name;
+  const msg = n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Aucune caméra trouvée sur cet appareil.'
+    : n === 'NotReadableError' ? 'La caméra est prise par une autre app. Ferme-la et réessaie.'
+    : n === 'NotAllowedError' && window.isSecureContext && window.top === window.self ? 'La caméra a été refusée. Autorise-la dans les réglages du navigateur pour ce site, puis réessaie.'
+    : 'La caméra n\'est pas autorisée dans cette fenêtre. Ouvre l\'outil depuis son lien direct pour filmer, ou passe en mode « Avec deux vidéos déjà filmées ».';
+  camText('Caméra éteinte', true);
+  $('camMsg').textContent = msg; $('camMsg').hidden = false; dirty = true;
+}
+vCam.addEventListener('loadedmetadata', () => { dirty = true; });
+$('camBtn').addEventListener('click', startCam);
+$('flip').addEventListener('click', () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); });
+$('mirror').addEventListener('change', e => { S.mirror = e.target.checked; changed(); });
+
+/* ---------- clip timing ---------- */
+const dur = k => (loaded[k] && isFinite(V(k).duration)) ? V(k).duration : 0;
+const V = k => k === 'film' ? vFilm : vMe;
+const master = () => loaded.film ? 'film' : (!live() && loaded.me) ? 'me' : null;
+function clipLen() {
+  const m = master();
+  if (m === 'film') return Math.max(0, Math.min(T.len, dur('film') - T.fStart));
+  if (m === 'me') return Math.max(0, dur('me') - T.rOff);
+  return 0;
+}
+const tFor = (k, p) => k === 'film' ? T.fStart + p : T.rOff + p;
+function seek(v, t) {
+  return new Promise(r => {
+    if (!v.src || !(v.duration > 0)) return r();
+    t = clamp(t, 0, Math.max(0, v.duration - 0.05));
+    if (Math.abs(v.currentTime - t) < 0.02 && v.readyState >= 2) return r();
+    let to;
+    const done = () => { v.removeEventListener('seeked', done); clearTimeout(to); dirty = true; r(); };
+    to = setTimeout(done, 4000);
+    v.addEventListener('seeked', done);
+    v.currentTime = t;
+  });
+}
+const used = () => live() ? ['film'] : ['me', 'film'];
+const seekAll = () => Promise.all(used().filter(k => loaded[k]).map(k => seek(V(k), tFor(k, pos))));
+
+/* ---------- drawing ---------- */
+const FONT = 'Montserrat, "Arial Black", Arial, sans-serif';
+function placeholder(key, x, y, w, h, k) {
+  ctx.fillStyle = key === 'me' ? '#2a1f42' : '#13222f';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `800 ${78 * k}px ${FONT}`;
+  ctx.fillText(key === 'me' ? 'TOI' : 'LE FILM', x + w / 2, y + h / 2 - 26 * k);
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = `600 ${34 * k}px ${FONT}`;
+  ctx.fillText(key === 'me' && live() ? 'Allume la caméra plus bas' : 'Choisis le fichier plus bas', x + w / 2, y + h / 2 + 46 * k);
+}
+function half(key, x, y, w, h, k) {
+  const v = key === 'me' ? meV() : vFilm, c = S[key];
+  const on = key === 'me' ? meOn() : loaded.film;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (!on || v.readyState < 2 || !v.videoWidth) {
+    placeholder(key, x, y, w, h, k); geo[key] = { x, y, w, h, dw: w, dh: h, mir: false }; ctx.restore(); return;
+  }
+  const mir = key === 'me' && live() && S.mirror;
+  if (mir) { ctx.translate(2 * x + w, 0); ctx.scale(-1, 1); }
+  const vw = v.videoWidth, vh = v.videoHeight;
+  let s;
+  if (c.fit === 'fit') {
+    const b = blur[key], bw = 24, bh = Math.max(8, Math.round(24 * h / w));
+    if (b.c.width !== bw || b.c.height !== bh) { b.c.width = bw; b.c.height = bh; }
+    const cs = Math.max(bw / vw, bh / vh);
+    b.x.drawImage(v, (bw - vw * cs) / 2, (bh - vh * cs) / 2, vw * cs, vh * cs);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(b.c, x, y, w, h);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y, w, h);
+    s = Math.min(w / vw, h / vh) * c.zoom;
+  } else s = Math.max(w / vw, h / vh) * c.zoom;
+  const dw = vw * s, dh = vh * s, cx = mir ? -c.x : c.x;
+  ctx.drawImage(v, x + (w - dw) * (cx + 1) / 2, y + (h - dh) * (c.y + 1) / 2, dw, dh);
+  geo[key] = { x, y, w, h, dw, dh };
+  ctx.restore();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function drawTitle(W, H, k, sy) {
+  const t = (S.title || '').trim(); if (!t) return;
+  const fs = S.tsize * k; ctx.font = `800 ${fs}px ${FONT}`;
+  const maxW = W * 0.84, lines = []; let cur = '';
+  for (const word of t.split(/\s+/)) {
+    const tryL = cur ? cur + ' ' + word : word;
+    if (!cur || ctx.measureText(tryL).width <= maxW) cur = tryL; else { lines.push(cur); cur = word; }
+  }
+  if (cur) lines.push(cur);
+  const lh = fs * 1.22, bh = lines.length * lh;
+  const cy = S.tpos === 'top' ? 190 * k + bh / 2 : S.tpos === 'bot' ? H - 440 * k - bh / 2 : sy;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  lines.forEach((l, i) => {
+    const ly = cy - bh / 2 + lh * (i + 0.5);
+    if (S.tsty === 'band') {
+      const tw = Math.min(ctx.measureText(l).width, W - 100 * k), px = fs * 0.38;
+      ctx.fillStyle = '#fff'; rr(W / 2 - tw / 2 - px, ly - lh / 2, tw + 2 * px, lh, fs * 0.24); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.fillText(l, W / 2, ly + fs * 0.04, W - 100 * k);
+    } else {
+      ctx.lineWidth = fs * 0.2; ctx.strokeStyle = '#000'; ctx.strokeText(l, W / 2, ly, W - 60 * k);
+      ctx.fillStyle = '#fff'; ctx.fillText(l, W / 2, ly, W - 60 * k);
+    }
+  });
+}
+function draw() {
+  const W = cv.width, H = cv.height, k = W / 1080, sy = Math.round(H * S.split / 100);
+  const topK = S.swap ? 'film' : 'me', botK = S.swap ? 'me' : 'film';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  half(topK, 0, 0, W, sy, k); half(botK, 0, sy, W, H - sy, k);
+  if (S.line > 0) { ctx.fillStyle = '#fff'; ctx.fillRect(0, sy - S.line * k / 2, W, S.line * k); }
+  drawTitle(W, H, k, sy);
+}
+function setQuality() {
+  const [w, h] = S.q === 720 ? [720, 1280] : [1080, 1920];
+  if (cv.width !== w) { cv.width = w; cv.height = h; dirty = true; }
+}
+
+/* ---------- UI sync ---------- */
+const TF = ['fStart', 'len', 'rOff'];
+const tfMax = k => k === 'rOff' ? dur('me') : k === 'len' ? Math.max(0, dur('film') - T.fStart) : dur('film');
+const mbps = () => S.q === 720 ? 4 : 8;
+function syncFields() {
+  for (const k of TF) {
+    const r = $(k + '_r'), max = tfMax(k);
+    r.max = max || 1; r.value = T[k]; r.disabled = !max;
+    if (document.activeElement !== $(k + '_t')) $(k + '_t').value = fmt(T[k]);
+  }
+  const L = clipLen();
+  $('len').textContent = fmtS(L);
+  const mo = Math.round(L * (mbps() + 0.16) / 8);
+  $('lenNote').textContent = L ? `· environ ${mo} Mo${mo > 600 ? ', lourd pour un téléphone : passe en 720p ou fais plusieurs prises' : ''}` : '';
+  $('scrub').max = L || 1;
+  syncClock();
+}
+function syncClock() {
+  $('scrub').value = pos;
+  $('clock').textContent = `${fmtS(pos)} / ${fmtS(clipLen())}`;
+}
+function setT(k, val) {
+  if (val == null || !isFinite(val)) { syncFields(); return; }
+  const max = tfMax(k); if (!max) return;
+  val = clamp(val, 0, max);
+  if (k === 'fStart') { T.fStart = Math.min(val, Math.max(0, dur('film') - 0.5)); T.len = Math.min(T.len, dur('film') - T.fStart); }
+  else if (k === 'len') T.len = Math.max(0.5, val);
+  else T.rOff = val;
+  stop();
+  pos = k === 'len' ? Math.max(0, clipLen() - 0.1) : 0;
+  syncFields(); seekAll();
+}
+for (const k of TF) {
+  $(k + '_r').addEventListener('input', e => setT(k, +e.target.value));
+  $(k + '_t').addEventListener('change', e => setT(k, parseTime(e.target.value)));
+  $(k + '_t').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  document.querySelector(`.tf[data-k=${k}]`).querySelectorAll('button[data-d]').forEach(b =>
+    b.addEventListener('click', () => setT(k, T[k] + Number(b.dataset.d))));
+}
+$('presets').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  const max = tfMax('len'); if (!max) return;
+  setT('len', b.dataset.l === 'end' ? max : Math.min(max, +b.dataset.l));
+}));
+
+function radios(name, val) { const el = document.querySelector(`input[name=${name}][value="${val}"]`); if (el) el.checked = true; }
+function fillFrame() {
+  const c = S[who];
+  radios('who', who); radios('fit', c.fit);
+  $('zoom').value = c.zoom; $('px').value = c.x; $('py').value = c.y;
+  $('o_zoom').textContent = Math.round(c.zoom * 100) + ' %';
+}
+function fillAll() {
+  fillFrame(); radios('mode', S.mode);
+  $('swap').checked = !!S.swap; $('mirror').checked = !!S.mirror;
+  $('split').value = S.split; $('o_split').textContent = S.split + ' %';
+  $('line').value = S.line; $('o_line').textContent = S.line + ' px';
+  $('title').value = S.title; radios('tpos', S.tpos); radios('tsty', S.tsty);
+  $('tsize').value = S.tsize; $('o_tsize').textContent = S.tsize;
+  $('volMe').value = S.volMe; $('o_volMe').textContent = S.volMe + ' %';
+  $('volFilm').value = S.volFilm; $('o_volFilm').textContent = S.volFilm + ' %';
+  radios('q', S.q);
+}
+function applyMode() {
+  document.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== S.mode; });
+  $('go').textContent = live() ? 'Lancer l\'enregistrement' : 'Créer la vidéo';
+  $('status').textContent = live()
+    ? 'Au départ, un compte à rebours de 3 secondes, puis le film démarre et tout s\'enregistre. Garde l\'écran allumé.'
+    : 'La vidéo se fabrique en temps réel : un clip de 45 s prend 45 s. Garde l\'écran allumé et reste sur la page.';
+  if (!live()) stopCam();
+  stop(); pos = 0; syncFields(); seekAll(); dirty = true;
+}
+const changed = () => { dirty = true; store(); };
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { S.mode = r.value; store(); applyMode(); }));
+document.querySelectorAll('input[name=who]').forEach(r => r.addEventListener('change', () => { who = r.value; fillFrame(); }));
+document.querySelectorAll('input[name=fit]').forEach(r => r.addEventListener('change', () => { S[who].fit = r.value; changed(); }));
+$('zoom').addEventListener('input', e => { S[who].zoom = +e.target.value; $('o_zoom').textContent = Math.round(S[who].zoom * 100) + ' %'; changed(); });
+$('px').addEventListener('input', e => { S[who].x = +e.target.value; changed(); });
+$('py').addEventListener('input', e => { S[who].y = +e.target.value; changed(); });
+$('recenter').addEventListener('click', () => { S[who] = { ...S[who], zoom: 1, x: 0, y: 0 }; fillFrame(); changed(); });
+$('split').addEventListener('input', e => { S.split = +e.target.value; $('o_split').textContent = S.split + ' %'; changed(); });
+$('line').addEventListener('input', e => { S.line = +e.target.value; $('o_line').textContent = S.line + ' px'; changed(); });
+$('swap').addEventListener('change', e => { S.swap = e.target.checked; changed(); });
+$('title').addEventListener('input', e => { S.title = e.target.value; changed(); });
+document.querySelectorAll('input[name=tpos]').forEach(r => r.addEventListener('change', () => { S.tpos = r.value; changed(); }));
+document.querySelectorAll('input[name=tsty]').forEach(r => r.addEventListener('change', () => { S.tsty = r.value; changed(); }));
+$('tsize').addEventListener('input', e => { S.tsize = +e.target.value; $('o_tsize').textContent = S.tsize; changed(); });
+$('volMe').addEventListener('input', e => { S.volMe = +e.target.value; $('o_volMe').textContent = S.volMe + ' %'; vols(); store(); });
+$('volFilm').addEventListener('input', e => { S.volFilm = +e.target.value; $('o_volFilm').textContent = S.volFilm + ' %'; vols(); store(); });
+document.querySelectorAll('input[name=q]').forEach(r => r.addEventListener('change', () => { S.q = +r.value; setQuality(); syncFields(); changed(); }));
+
+/* ---------- loading files ---------- */
+function load(k, file) {
+  if (!file) return;
+  audio(); stop();
+  const v = V(k), name = $(k === 'me' ? 'nMe' : 'nFilm'), box = $(k === 'me' ? 'lMe' : 'lFilm');
+  if (v._url) URL.revokeObjectURL(v._url);
+  loaded[k] = false; box.classList.remove('ok');
+  v._url = URL.createObjectURL(file);
+  name.textContent = 'Chargement…';
+  v.onloadedmetadata = () => {
+    loaded[k] = true; box.classList.add('ok');
+    name.textContent = `${file.name} · ${fmtS(v.duration)}`;
+    if (k === 'film') { T.fStart = 0; T.len = Math.min(v.duration, 60); } else T.rOff = 0;
+    pos = 0; syncFields(); seekAll(); dirty = true;
+  };
+  v.onerror = () => { loaded[k] = false; box.classList.remove('ok'); name.textContent = 'Ce fichier ne se lit pas ici. Essaie une vidéo MP4.'; syncFields(); dirty = true; };
+  v.src = v._url; v.load();
+  // iPhone : une lecture très courte débloque l'affichage des images
+  v.muted = true;
+  const p = v.play();
+  if (p && p.then) p.then(() => { v.pause(); v.muted = false; }).catch(() => { v.muted = false; }); else v.muted = false;
+}
+$('fMe').addEventListener('change', e => load('me', e.target.files[0]));
+$('fFilm').addEventListener('change', e => load('film', e.target.files[0]));
+
+/* ---------- playback ---------- */
+const ICON_PLAY = 'M7 4.5v15l12.5-7.5z', ICON_PAUSE = 'M6 4.5h4v15H6zM14 4.5h4v15h-4z';
+function setIcon() { $('playIco').setAttribute('d', playing ? ICON_PAUSE : ICON_PLAY); $('play').setAttribute('aria-label', playing ? 'Mettre en pause' : 'Lire le film'); }
+async function play() {
+  if (!master()) { $('status').textContent = live() ? 'Choisis le film d\'abord.' : 'Choisis au moins une vidéo.'; return false; }
+  audio();
+  if (pos >= clipLen() - 0.05) pos = 0;
+  await seekAll();
+  const ps = [];
+  for (const k of used()) if (loaded[k] && tFor(k, pos) < dur(k) - 0.05) { V(k).muted = false; ps.push(V(k).play()); }
+  try { await Promise.all(ps); } catch (e) { $('status').textContent = 'La lecture a été bloquée. Touche encore le bouton.'; stop(); return false; }
+  playing = true; setIcon(); return true;
+}
+function stop() { playing = false; vMe.pause(); vFilm.pause(); setIcon(); }
+$('play').addEventListener('click', () => { if (exporting) return; if (playing) stop(); else play(); });
+$('scrub').addEventListener('input', e => { if (exporting) return; stop(); pos = +e.target.value; syncClock(); seekAll(); });
+
+function tick() {
+  if (playing) {
+    const m = master();
+    if (m) {
+      const mv = V(m);
+      pos = Math.max(0, mv.currentTime - (m === 'film' ? T.fStart : T.rOff));
+      if (m === 'film' && !live() && loaded.me) {
+        const want = T.rOff + pos;
+        if (want < dur('me') - 0.1) {
+          if (vMe.paused) vMe.play().catch(() => {});
+          if (Math.abs(vMe.currentTime - want) > 0.3) vMe.currentTime = want;
+        }
+      }
+      const L = clipLen();
+      if (pos >= L - 0.02 || mv.ended) {
+        pos = L;
+        if (exporting) finishExport();
+        else { stop(); pos = 0; seekAll(); }
+      }
+      if (exporting) {
+        $('barI').style.width = (100 * Math.min(1, pos / (L || 1))) + '%';
+        $('status').textContent = `${live() ? '● Enregistrement' : 'Fabrication'}… ${fmtS(pos)} / ${fmtS(L)}`;
+      }
+      syncClock();
+    }
+    dirty = true;
+  }
+  if (live() && camStream) dirty = true;
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- pointer drag on preview ---------- */
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  if (exporting) return;
+  const r = cv.getBoundingClientRect(), sc = cv.width / r.width;
+  const py = (e.clientY - r.top) * sc, sy = cv.height * S.split / 100;
+  const key = py < sy ? (S.swap ? 'film' : 'me') : (S.swap ? 'me' : 'film');
+  drag = { key, x: e.clientX, y: e.clientY, sc };
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  if (who !== key) { who = key; fillFrame(); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const g = geo[drag.key]; if (!g) return;
+  const c = S[drag.key], dx = (e.clientX - drag.x) * drag.sc, dy = (e.clientY - drag.y) * drag.sc;
+  drag.x = e.clientX; drag.y = e.clientY;
+  const mir = drag.key === 'me' && live() && S.mirror ? -1 : 1;
+  if (Math.abs(g.w - g.dw) > 1) c.x = clamp(c.x + mir * 2 * dx / (g.w - g.dw), -1, 1);
+  if (Math.abs(g.h - g.dh) > 1) c.y = clamp(c.y + 2 * dy / (g.h - g.dh), -1, 1);
+  $('px').value = c.x; $('py').value = c.y; dirty = true;
+});
+const endDrag = () => { if (drag) { drag = null; store(); } };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+/* ---------- recording ---------- */
+const MIMES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d002a,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=h264,aac',
+  'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+function pickMime() {
+  if (!window.MediaRecorder || !cv.captureStream) return null;
+  for (const m of MIMES) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
+  return '';
+}
+let rec = null, chunks = [], lastBlob = null, outURL = null, outExt = 'mp4', wake = null;
+const lockIds = ['s0', 's1', 's2', 's3', 's4', 's5'];
+function busy(on) {
+  exporting = on;
+  for (const id of lockIds) $(id).inert = on;
+  $('go').textContent = on ? 'Arrêter' : (live() ? 'Lancer l\'enregistrement' : 'Créer la vidéo');
+  $('go').classList.toggle('stop', on);
+  document.querySelectorAll('input[name=q]').forEach(r => { r.disabled = on; });
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function startExport() {
+  if (exporting) { cancelled = count > 0; count = 0; finishExport(); return; }
+  if (!loaded.film && live()) { $('status').textContent = 'Choisis d\'abord le film.'; return; }
+  if (live() && !camStream) { $('status').textContent = 'Allume d\'abord la caméra (étape 1).'; return; }
+  if (!master()) { $('status').textContent = 'Choisis au moins une vidéo.'; return; }
+  const mime = pickMime();
+  if (mime === null) { $('status').textContent = 'Ce navigateur ne sait pas enregistrer de vidéo. Essaie Safari à jour sur iPhone ou Chrome sur Android.'; return; }
+  audio(); stop(); setQuality();
+  cancelled = false; pos = 0; $('barI').style.width = '0%'; $('out').hidden = true;
+  $('status').textContent = 'Préparation…';
+  await seekAll(); dirty = true;
+  const tracks = [...cv.captureStream(30).getVideoTracks()];
+  if (dest) tracks.push(...dest.stream.getAudioTracks());
+  const opts = { videoBitsPerSecond: mbps() * 1000000, audioBitsPerSecond: 160000 };
+  if (mime) opts.mimeType = mime;
+  const stream = new MediaStream(tracks);
+  try { rec = new MediaRecorder(stream, opts); }
+  catch (e) { try { rec = new MediaRecorder(stream); } catch (e2) { $('status').textContent = 'L\'enregistrement n\'a pas pu démarrer sur cet appareil.'; return; } }
+  chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = done;
+  busy(true);
+  try { wake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wake = null; }
+  if (live()) {
+    const cd = $('cd');
+    for (count = 3; count > 0; count--) { cd.textContent = count; cd.hidden = false; $('status').textContent = `Ça commence dans ${count}…`; await wait(1000); if (!exporting) { count = 0; cd.hidden = true; return; } }
+    cd.hidden = true;
+  }
+  const ok = await play();
+  draw();
+  if (!ok || !exporting) { cancelled = true; busy(false); return; }
+  rec.start(1000);
+}
+function finishExport() {
+  playing = false; vMe.pause(); vFilm.pause(); setIcon();
+  if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { done(); } }
+  else if (exporting) { busy(false); $('status').textContent = 'Enregistrement arrêté.'; }
+}
+function done() {
+  busy(false);
+  try { wake && wake.release(); } catch (e) {}
+  pos = 0; syncClock(); seekAll();
+  if (cancelled) { $('status').textContent = 'Enregistrement arrêté.'; $('barI').style.width = '0%'; return; }
+  const type = (rec && rec.mimeType) || (chunks[0] && chunks[0].type) || 'video/webm';
+  outExt = type.includes('mp4') ? 'mp4' : 'webm';
+  lastBlob = new Blob(chunks, { type: outExt === 'mp4' ? 'video/mp4' : 'video/webm' });
+  if (!lastBlob.size) { $('status').textContent = 'La vidéo est vide. Réessaie en gardant l\'écran allumé.'; return; }
+  if (outURL) URL.revokeObjectURL(outURL);
+  outURL = URL.createObjectURL(lastBlob);
+  $('res').src = outURL;
+  $('out').hidden = false;
+  $('barI').style.width = '100%';
+  $('status').textContent = `Vidéo prête : ${(lastBlob.size / 1048576).toFixed(1)} Mo, format ${outExt.toUpperCase()}.`;
+  $('saveMsg').textContent = '';
+}
+$('go').addEventListener('click', startExport);
+
+/* ---------- saving ---------- */
+const inClaude = !!(window.claude && window.claude.use);
+let dl, dlP = Promise.resolve(null);
+try { if (inClaude) dlP = window.claude.use('downloads').catch(() => null); } catch (e) {}
+dlP.then(d => { dl = d; });
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+$('save').addEventListener('click', async () => {
+  if (!lastBlob) return;
+  const msg = $('saveMsg'); msg.textContent = '';
+  const name = `clip-reaction-${stamp()}.${outExt}`;
+  if (!inClaude) {
+    try {
+      const f = new File([lastBlob], name, { type: lastBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); msg.textContent = 'Choisis « Enregistrer la vidéo » pour la mettre dans ta galerie.'; return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = outURL; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    msg.textContent = 'Téléchargement lancé.'; return;
+  }
+  const d = dl !== undefined ? dl : await Promise.race([dlP, wait(4000).then(() => null)]);
+  if (!d) { msg.textContent = 'L\'enregistrement de fichier n\'est pas disponible dans cette vue. Ouvre la page dans l\'app Claude ou sur claude.ai.'; return; }
+  try {
+    const r = await d.save({ filename: name, data: lastBlob });
+    msg.textContent = r && r.status === 'delivered' ? 'Vidéo envoyée.' : 'C\'est fait. Sur iPhone, choisis « Enregistrer la vidéo » pour la mettre dans Photos.';
+  } catch (e) {
+    const c = e && e.code;
+    msg.textContent = c === 'declined' ? 'Enregistrement annulé.'
+      : c === 'rate_limited' ? 'Une demande est déjà ouverte. Réessaie dans un instant.'
+      : c === 'host_unavailable' ? 'Cette app ne peut pas enregistrer de fichier. Ouvre la page dans un navigateur pour l\'enregistrer.'
+      : c === 'too_large' ? 'Fichier trop lourd pour cette vue. Refais l\'enregistrement en 720p.'
+      : 'L\'enregistrement n\'a pas marché ici. Ouvre la page sur claude.ai dans ton navigateur et réessaie.';
+  }
+});
+
+/* ---------- start ---------- */
+const m0 = pickMime();
+$('fmt').textContent = m0 === null ? 'Ce navigateur ne peut pas créer la vidéo. Utilise Safari à jour sur iPhone ou Chrome à jour sur Android.'
+  : (m0 && m0.includes('mp4')) ? 'Le fichier sortira en MP4, le format que TikTok préfère.'
+  : 'Ce navigateur sortira un fichier WebM, que TikTok n\'accepte pas toujours. Sur iPhone, Safari à jour donne un MP4.';
+if (m0 === null) $('fmt').classList.add('warn');
+setQuality(); fillAll(); applyMode();
+if (document.fonts && document.fonts.load) document.fonts.load('800 64px Montserrat').then(() => { dirty = true; }).catch(() => {});
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
