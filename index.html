@@ -717,7 +717,14 @@ function stop() { playing = false; vMe.pause(); vFilm.pause(); setIcon(); }
 $('play').addEventListener('click', () => { if (exporting) return; if (playing) stop(); else play(); });
 $('scrub').addEventListener('input', e => { if (exporting) return; stop(); pos = +e.target.value; syncClock(); seekAll(); });
 
-function tick() {
+const FRAME = 1000 / 30; let nextFrameAt = 0;
+function tick(now) {
+  // pendant l'enregistrement : une image toutes les 33 ms pile, pour une vidéo à 30 i/s régulière (sinon TikTok saccade)
+  if (exporting && playing) {
+    now = now || performance.now();
+    if (now < nextFrameAt - 8) { requestAnimationFrame(tick); return; }
+    nextFrameAt = nextFrameAt && now - nextFrameAt < FRAME ? nextFrameAt + FRAME : now + FRAME;
+  } else nextFrameAt = 0;
   if (playing) {
     const m = master();
     if (m) {
@@ -827,7 +834,9 @@ async function startExport() {
   const ok = await play();
   draw();
   if (!ok || !exporting) { cancelled = true; busy(false); return; }
-  rec.start(1000);
+  nextFrameAt = 0;
+  // MP4 (iPhone) : un seul bloc à la fin, le fichier sort avec un minutage propre
+  if ((rec.mimeType || mime || '').includes('mp4')) rec.start(); else rec.start(1000);
 }
 function finishExport() {
   playing = false; vMe.pause(); vFilm.pause(); setIcon();
